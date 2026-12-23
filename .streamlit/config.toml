@@ -1,0 +1,45 @@
+[server]
+enableStaticServing = true
+maxUploadSize = 30
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+font = "Schibsted Grotesk, sans-serif"
+baseFontSize = 19
+baseRadius = "8px"
+headingFontSizes = ["2.3rem", "1.6rem", "1.15rem"]
+
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/schibsted-grotesk.woff2"
+weight = "400 900"
+
+[theme.light]
+primaryColor = "#1F5FD0"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F5FA"
+textColor = "#14243A"
+borderColor = "#C5D2E2"
+
+[theme.light.sidebar]
+primaryColor = "#6EA2FF"
+backgroundColor = "#10264A"
+secondaryBackgroundColor = "#1B3663"
+textColor = "#F2F6FC"
+borderColor = "#45608C"
+
+[theme.dark]
+primaryColor = "#6EA2FF"
+backgroundColor = "#111A28"
+secondaryBackgroundColor = "#1B283B"
+textColor = "#EDF2F9"
+borderColor = "#3A4D69"
+
+[theme.dark.sidebar]
+primaryColor = "#6EA2FF"
+backgroundColor = "#0B1320"
+secondaryBackgroundColor = "#1B283B"
+textColor = "#EDF2F9"
+borderColor = "#3A4D69"

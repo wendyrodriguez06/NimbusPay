@@ -1,61 +1,41 @@
 """
 ingest.py
 ---------
-Etapa 1 del proyecto: lee el documento (PDF), lo divide en fragmentos
-y crea una base de conocimiento vectorial (FAISS) que el agente usará
-para responder preguntas.
+Etapa 1 del proyecto: lee uno o varios PDF, los divide en fragmentos y crea
+la base de conocimiento vectorial (FAISS) que usa el agente.
 
 Uso:
-    python ingest.py data/mi_documento.pdf
+    python ingest.py data/documento.pdf [data/otro.pdf ...]
 """
 
 import sys
-import os
-from dotenv import load_dotenv
+from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import FAISS
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-
-load_dotenv()
-
-VECTORSTORE_PATH = "vectorstore/faiss_index"
+import rag
 
 
-def ingest_pdf(pdf_path: str):
-    if not os.path.exists(pdf_path):
-        print(f"❌ No se encontró el archivo: {pdf_path}")
-        sys.exit(1)
+def main(paths: list[str]):
+    if not paths:
+        sys.exit("Uso: python ingest.py <pdf> [<pdf> ...]")
+    if not rag.has_api_key():
+        sys.exit("❌ Falta GOOGLE_API_KEY. Copia .env.example como .env y coloca tu clave.")
 
-    print(f"📄 Leyendo documento: {pdf_path}")
-    loader = PyPDFLoader(pdf_path)
-    documents = loader.load()
-    print(f"   → {len(documents)} páginas cargadas.")
+    pdfs = {}
+    for path in map(Path, paths):
+        if not path.is_file():
+            sys.exit(f"❌ No se encontró el archivo: {path}")
+        pdfs[path.name] = path.read_bytes()
 
-    print("✂️  Dividiendo el documento en fragmentos...")
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=150,
-    )
-    chunks = splitter.split_documents(documents)
-    print(f"   → {len(chunks)} fragmentos generados.")
+    print(f"🧠 Procesando {len(pdfs)} documento(s) y generando embeddings...")
+    try:
+        vectorstore = rag.build_vectorstore(pdfs)
+    except Exception as error:
+        sys.exit(f"❌ {rag.friendly_error(error)}\n   Detalle: {error}")
+    rag.save_vectorstore(vectorstore)
 
-    print("🧠 Generando embeddings con Gemini...")
-    embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001")
-
-    print("💾 Creando la base vectorial (FAISS)...")
-    vectorstore = FAISS.from_documents(chunks, embeddings)
-    vectorstore.save_local(VECTORSTORE_PATH)
-
-    print(f"✅ Base de conocimiento creada en: {VECTORSTORE_PATH}")
+    print(f"✅ Base de conocimiento creada con {vectorstore.index.ntotal} fragmentos.")
     print("   Ahora puedes ejecutar: python agent.py")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Uso: python ingest.py <ruta_al_pdf>")
-        print("Ejemplo: python ingest.py data/manual_politicas.pdf")
-        sys.exit(1)
-
-    ingest_pdf(sys.argv[1])
+    main(sys.argv[1:])
